@@ -1,0 +1,86 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isOwner() { return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner'; }
+    function isStaff() { return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff'; }
+    function hasRole() { return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+
+    // --- Entity Validations ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'email', 'role', 'name']) &&
+             data.id == request.auth.uid &&
+             data.email is string &&
+             data.role in ['owner', 'staff'] &&
+             data.name is string;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['customerId', 'items', 'total', 'status']) &&
+             data.customerId is string &&
+             data.items is list &&
+             data.total is number &&
+             data.status in ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+    }
+
+    function isValidInventoryItem(data) {
+      return data.keys().hasAll(['name', 'stock', 'price']) &&
+             data.name is string && data.name.size() <= 200 &&
+             data.stock is int &&
+             data.price is number;
+    }
+
+    // --- Matches ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isOwner();
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming());
+      allow update: if isOwner() && isValidUser(incoming());
+    }
+
+    match /orders/{orderId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidOrder(incoming());
+      allow update: if isSignedIn() && (
+        // Owners can do anything valid
+        (isOwner() && isValidOrder(incoming())) ||
+        // Staff can only update status
+        (isStaff() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) && isValidOrder(incoming()))
+      );
+      allow delete: if isOwner();
+    }
+
+    match /customers/{customerId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isOwner();
+    }
+
+    match /inventory/{itemId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner() && isValidInventoryItem(incoming());
+      allow update: if isSignedIn() && (
+        (isOwner() && isValidInventoryItem(incoming())) ||
+        (isStaff() && incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt']) && isValidInventoryItem(incoming()))
+      );
+      allow delete: if isOwner();
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Order",
+      "description": "A customer order parsed from WhatsApp",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "total": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "shipped", "delivered", "cancelled"]
+        },
+        "whatsappMsg": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerId", "items", "total", "status"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer database entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "totalOrders": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phoneNumber"]
+    },
+    "InventoryItem": {
+      "title": "Inventory Item",
+      "description": "A product available in the shop",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "sku": { "type": "string" },
+        "stock": { "type": "integer" },
+        "price": { "type": "number" },
+        "image": { "type": "string" }
+      },
+      "required": ["name", "stock", "price"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Shop staff or owner with RBAC",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["owner", "staff"] },
+        "name": { "type": "string" }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "orders": {
+      "schema": "Order",
+      "description": "Store for processed orders"
+    },
+    "customers": {
+      "schema": "Customer",
+      "description": "Customer profiles"
+    },
+    "inventory": {
+      "schema": "InventoryItem",
+      "description": "Shop inventory items"
+    },
+    "users": {
+      "schema": "User",
+      "description": "User profiles and roles"
+    }
+  }
+}

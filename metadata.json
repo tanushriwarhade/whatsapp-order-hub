@@ -1,0 +1,6 @@
+{
+  "name": "WhatsApp Order Hub",
+  "description": "Transform WhatsApp messages into structured orders with an automated dashboard for shop owners. Manage inventory, customers, and payments in one place.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
