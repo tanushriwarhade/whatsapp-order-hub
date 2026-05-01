@@ -41,4 +41,5 @@ Screenshots of the dashboard and order management are available in the `/assets`
 
 ---
 
-Developed with ❤️ using Google AI Studio.
+Developed with ❤️ 
+.
